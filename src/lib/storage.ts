@@ -2,6 +2,7 @@ import type { HistoryItem, RequestMetrics, TranslationCard } from '../../shared/
 
 const HISTORY_KEY = 'razam_history_v1';
 const PIN_KEY = 'razam_pin_v1';
+const MODEL_KEY = 'razam_model_v1';
 const MAX_HISTORY = 150;
 
 export function loadHistory(): HistoryItem[] {
@@ -83,6 +84,26 @@ export function setSavedPin(pin: string): void {
       localStorage.setItem(PIN_KEY, pin);
     } else {
       localStorage.removeItem(PIN_KEY);
+    }
+  } catch {
+    // ignore
+  }
+}
+
+export function getSelectedModel(): string {
+  try {
+    return localStorage.getItem(MODEL_KEY) || '';
+  } catch {
+    return '';
+  }
+}
+
+export function setSelectedModel(model: string): void {
+  try {
+    if (model) {
+      localStorage.setItem(MODEL_KEY, model);
+    } else {
+      localStorage.removeItem(MODEL_KEY);
     }
   } catch {
     // ignore

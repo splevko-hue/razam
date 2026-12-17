@@ -1,21 +1,24 @@
 import { useEffect, useState } from 'react';
-import { BookMarked, Clock, Search } from 'lucide-react';
+import { BarChart3, BookMarked, Clock, Search } from 'lucide-react';
 import type { HistoryItem } from '../shared/types';
 import { HistoryList } from './components/HistoryList';
 import { PinGate } from './components/PinGate';
 import { ResultCard } from './components/ResultCard';
 import { SearchBar } from './components/SearchBar';
+import { StatsPanel } from './components/StatsPanel';
 import { checkAuth, requestTranslation } from './lib/api';
 import type { RecordedAudio } from './lib/audio';
 import {
   addCardToHistory,
+  getSelectedModel,
   loadHistory,
   removeFromHistory,
   setSavedPin,
+  setSelectedModel,
   toggleFavoriteInHistory,
 } from './lib/storage';
 
-type Tab = 'search' | 'favorites' | 'history';
+type Tab = 'search' | 'favorites' | 'history' | 'stats';
 
 const QUICK_EXAMPLES = [
   'поскользнулся',
@@ -53,6 +56,7 @@ export default function App() {
 
   const [tab, setTab] = useState<Tab>('search');
   const [query, setQuery] = useState('');
+  const [selectedModel, setSelectedModelState] = useState<string>(() => getSelectedModel());
   const [history, setHistory] = useState<HistoryItem[]>(() => loadHistory());
   const [activeId, setActiveId] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -82,13 +86,21 @@ export default function App() {
     setError(err instanceof Error ? err.message : 'Нешта пайшло ня так');
   };
 
+  const handleSelectModel = (model: string) => {
+    setSelectedModelState(model);
+    setSelectedModel(model);
+  };
+
   const runTextQuery = async (text: string) => {
     setTab('search');
     setQuery(text);
     setError(null);
     setLoading(true);
     try {
-      const { card, metrics } = await requestTranslation({ text });
+      const { card, metrics } = await requestTranslation({
+        text,
+        model: selectedModel || undefined,
+      });
       const { item, next } = addCardToHistory(history, card, metrics);
       setHistory(next);
       setActiveId(item.id);
@@ -107,6 +119,7 @@ export default function App() {
       const { card, metrics } = await requestTranslation({
         audioBase64: audio.base64,
         audioMimeType: audio.mimeType,
+        model: selectedModel || undefined,
       });
       setQuery(card.detectedInput);
       const { item, next } = addCardToHistory(history, card, metrics);
@@ -126,6 +139,7 @@ export default function App() {
     try {
       const { card, metrics } = await requestTranslation({
         followUp: question,
+        model: selectedModel || undefined,
         previousContext: {
           input: activeItem.card.detectedInput,
           main: activeItem.card.main,
@@ -235,6 +249,18 @@ export default function App() {
           >
             <Clock className="h-3.5 w-3.5" />
           </button>
+          <button
+            type="button"
+            onClick={() => setTab('stats')}
+            aria-label="Статыстыка і мадэлі"
+            className={`flex items-center gap-1 rounded-lg px-2 py-1.5 text-xs font-medium transition ${
+              tab === 'stats'
+                ? 'bg-white/[0.1] text-amber-300'
+                : 'text-zinc-400 hover:text-zinc-200'
+            }`}
+          >
+            <BarChart3 className="h-3.5 w-3.5" />
+          </button>
         </nav>
       </header>
 
@@ -337,6 +363,14 @@ export default function App() {
             onSelect={handleSelectItem}
             onToggleFavorite={handleToggleFavorite}
             onDelete={handleDeleteItem}
+          />
+        )}
+
+        {tab === 'stats' && (
+          <StatsPanel
+            items={history}
+            selectedModel={selectedModel}
+            onSelectModel={handleSelectModel}
           />
         )}
       </main>

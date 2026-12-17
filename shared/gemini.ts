@@ -23,6 +23,7 @@ const FALLBACK_MODELS = [
   'gemini-3.1-flash-lite',
 ];
 const REQUEST_TIMEOUT_MS = 8000;
+const SAFE_MODEL_RE = /^(gemini|gemma)-[a-z0-9.-]+$/i;
 
 interface SingleModelSuccess {
   ok: true;
@@ -186,8 +187,14 @@ export async function translateWithGemini(
     throw new Error('Empty request: provide text, audio, or followUp');
   }
 
-  const primary = config.model?.trim() || DEFAULT_MODEL;
-  const candidates = [primary, ...FALLBACK_MODELS.filter((m) => m !== primary)];
+  const requestedModel =
+    req.model?.trim() && SAFE_MODEL_RE.test(req.model.trim())
+      ? req.model.trim()
+      : undefined;
+  const primary = requestedModel || config.model?.trim() || DEFAULT_MODEL;
+  const candidates = requestedModel
+    ? [primary]
+    : [primary, ...FALLBACK_MODELS.filter((m) => m !== primary)];
 
   const attempts: AttemptTiming[] = [];
   let lastError = 'Не ўдалося атрымаць адказ ад Gemini';

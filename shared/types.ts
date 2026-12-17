@@ -27,6 +27,7 @@ export interface TranslateRequest {
   text?: string;
   audioBase64?: string;
   audioMimeType?: string;
+  model?: string;
   followUp?: string;
   previousContext?: {
     input: string;
