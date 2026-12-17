@@ -17,9 +17,15 @@ export interface TranslateResult {
 }
 
 const DEFAULT_MODEL = 'gemini-3.5-flash-lite';
+const DEFAULT_AUDIO_MODEL = 'gemini-3-flash-preview';
 const FALLBACK_MODELS = [
   'gemini-3.5-flash-lite',
   'gemini-3-flash-preview',
+  'gemini-3.1-flash-lite',
+];
+const AUDIO_FALLBACK_MODELS = [
+  'gemini-3-flash-preview',
+  'gemini-3.5-flash-lite',
   'gemini-3.1-flash-lite',
 ];
 const REQUEST_TIMEOUT_MS = 8000;
@@ -190,14 +196,19 @@ export async function translateWithGemini(
     throw new Error('Empty request: provide text, audio, or followUp');
   }
 
+  const isAudio = Boolean(req.audioBase64);
   const requestedModel =
     req.model?.trim() && SAFE_MODEL_RE.test(req.model.trim())
       ? req.model.trim()
       : undefined;
-  const primary = requestedModel || config.model?.trim() || DEFAULT_MODEL;
+  const fallbackChain = isAudio ? AUDIO_FALLBACK_MODELS : FALLBACK_MODELS;
+  const primary =
+    requestedModel ||
+    config.model?.trim() ||
+    (isAudio ? DEFAULT_AUDIO_MODEL : DEFAULT_MODEL);
   const candidates = requestedModel
     ? [primary]
-    : [primary, ...FALLBACK_MODELS.filter((m) => m !== primary)];
+    : [primary, ...fallbackChain.filter((m) => m !== primary)];
 
   const attempts: AttemptTiming[] = [];
   let lastError = 'Не ўдалося атрымаць адказ ад Gemini';
