@@ -1,0 +1,9 @@
+# Google AI Studio API key (https://aistudio.google.com/apikey)
+GEMINI_API_KEY=your_gemini_api_key_here
+
+# Optional: Gemini model override (default: gemini-2.5-flash)
+GEMINI_MODEL=gemini-3-flash-preview
+
+# Optional: Family PIN / passphrase to protect your deployed app
+# Leave empty to disable the PIN screen
+APP_PIN=

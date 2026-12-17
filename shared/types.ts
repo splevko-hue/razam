@@ -1,0 +1,62 @@
+export type QueryMode = 'word' | 'phrase' | 'check';
+
+export interface Alternative {
+  text: string;
+  tag: string;
+  hint?: string;
+}
+
+export interface Example {
+  be: string;
+  ru?: string;
+}
+
+export interface TranslationCard {
+  mode: QueryMode;
+  detectedInput: string;
+  main: string;
+  stressHighlight?: string;
+  verdict?: string;
+  grammar?: string;
+  alternatives: Alternative[];
+  examples: Example[];
+  note?: string;
+}
+
+export interface TranslateRequest {
+  text?: string;
+  audioBase64?: string;
+  audioMimeType?: string;
+  followUp?: string;
+  previousContext?: {
+    input: string;
+    main: string;
+  };
+}
+
+export interface AttemptTiming {
+  model: string;
+  status: number;
+  durationMs: number;
+  ok: boolean;
+  error?: string;
+}
+
+export interface RequestMetrics {
+  model: string;
+  totalServerMs: number;
+  totalClientMs?: number;
+  networkMs?: number;
+  attempts: AttemptTiming[];
+  promptTokens?: number;
+  outputTokens?: number;
+  thoughtsTokens?: number;
+}
+
+export interface HistoryItem {
+  id: string;
+  createdAt: number;
+  favorite: boolean;
+  card: TranslationCard;
+  metrics?: RequestMetrics;
+}
