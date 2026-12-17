@@ -193,9 +193,11 @@ export default function App() {
           }}
           className="flex items-center gap-2.5 text-left"
         >
-          <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-amber-500/15 text-base font-bold text-amber-400">
-            Р
-          </span>
+          <img
+            src="/icon-192.png"
+            alt="Razam"
+            className="h-8 w-8 rounded-xl object-cover ring-1 ring-white/10"
+          />
           <div>
             <div className="text-base font-semibold leading-tight text-zinc-100">
               Razam
