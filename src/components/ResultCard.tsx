@@ -17,10 +17,13 @@ const MODE_LABELS: Record<TranslationCard['mode'], string> = {
   check: 'Праверка',
 };
 
+const VOWEL_RE = /[аеёіоуыэюя]/gi;
+
 /**
  * Renders text cleanly. When `enabled` and `stressHighlight` matches `text`
  * (e.g. "В[ы]ключы, кал[і] л[а]ска, сьвятл[о]"), gently highlights each stressed
  * vowel in warm amber without breaking words or adding noisy symbols.
+ * Deterministically skips words with <= 1 vowel (што, сто, дом) or containing ё.
  */
 function StressedText({
   text,
@@ -38,18 +41,42 @@ function StressedText({
     return <>{text}</>;
   }
 
-  const parts = stressHighlight.split(/(\[[^\]]+\])/g);
+  // Split into word tokens (keeping brackets inside words) and non-word separators
+  const tokens = stressHighlight.split(/([^\p{L}\[\]'’-]+)/u);
+
   return (
     <>
-      {parts.map((part, idx) => {
-        if (part.startsWith('[') && part.endsWith(']')) {
-          return (
-            <span key={idx} className="text-amber-300" title="Націскная галосная">
-              {part.slice(1, -1)}
-            </span>
-          );
+      {tokens.map((token, tIdx) => {
+        if (!token.includes('[')) {
+          return <span key={tIdx}>{token}</span>;
         }
-        return <span key={idx}>{part}</span>;
+        const cleanWord = token.replace(/\[([^\]]+)\]/g, '$1');
+        const vowelCount = (cleanWord.match(VOWEL_RE) || []).length;
+        const hasYo = /[ёЁ]/.test(cleanWord);
+
+        if (vowelCount <= 1 || hasYo) {
+          return <span key={tIdx}>{cleanWord}</span>;
+        }
+
+        const parts = token.split(/(\[[^\]]+\])/g);
+        return (
+          <span key={tIdx}>
+            {parts.map((part, pIdx) => {
+              if (part.startsWith('[') && part.endsWith(']')) {
+                return (
+                  <span
+                    key={pIdx}
+                    className="text-amber-300"
+                    title="Націскная галосная"
+                  >
+                    {part.slice(1, -1)}
+                  </span>
+                );
+              }
+              return <span key={pIdx}>{part}</span>;
+            })}
+          </span>
+        );
       })}
     </>
   );
