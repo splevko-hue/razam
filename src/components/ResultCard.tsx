@@ -18,31 +18,39 @@ const MODE_LABELS: Record<TranslationCard['mode'], string> = {
 };
 
 /**
- * Renders main text cleanly. If `stressHighlight` is valid (e.g. "кват[э]рка"),
- * gently highlights the stressed vowel in amber without broken Unicode accents.
+ * Renders text cleanly. When `enabled` and `stressHighlight` matches `text`
+ * (e.g. "В[ы]ключы, кал[і] л[а]ска, сьвятл[о]"), gently highlights each stressed
+ * vowel in warm amber without breaking words or adding noisy symbols.
  */
-function MainText({ main, stressHighlight }: { main: string; stressHighlight?: string }) {
-  if (!stressHighlight) return <>{main}</>;
+function StressedText({
+  text,
+  stressHighlight,
+  enabled = true,
+}: {
+  text: string;
+  stressHighlight?: string;
+  enabled?: boolean;
+}) {
+  if (!enabled || !stressHighlight) return <>{text}</>;
 
-  const match = stressHighlight.match(/^(.*)\[([^\]]+)\](.*)$/);
-  if (!match) return <>{main}</>;
-
-  const [, before, vowel, after] = match;
-  const reconstructed = `${before}${vowel}${after}`;
-  if (reconstructed.toLowerCase() !== main.toLowerCase()) {
-    return <>{main}</>;
+  const stripped = stressHighlight.replace(/\[([^\]]+)\]/g, '$1');
+  if (stripped.toLowerCase() !== text.toLowerCase()) {
+    return <>{text}</>;
   }
 
+  const parts = stressHighlight.split(/(\[[^\]]+\])/g);
   return (
     <>
-      {before}
-      <span
-        className="text-amber-300 underline decoration-amber-400/70 decoration-2 underline-offset-4"
-        title="Націск"
-      >
-        {vowel}
-      </span>
-      {after}
+      {parts.map((part, idx) => {
+        if (part.startsWith('[') && part.endsWith(']')) {
+          return (
+            <span key={idx} className="text-amber-300" title="Націскная галосная">
+              {part.slice(1, -1)}
+            </span>
+          );
+        }
+        return <span key={idx}>{part}</span>;
+      })}
     </>
   );
 }
@@ -58,6 +66,7 @@ export function ResultCard({
   const [copiedText, setCopiedText] = useState<string | null>(null);
   const [followUpText, setFollowUpText] = useState('');
   const [showMetrics, setShowMetrics] = useState(false);
+  const [showStress, setShowStress] = useState(true);
 
   const formatMs = (ms?: number) => {
     if (ms == null) return '—';
@@ -107,6 +116,20 @@ export function ResultCard({
         </div>
 
         <div className="flex shrink-0 items-center gap-1.5">
+          {card.stressHighlight && (
+            <button
+              type="button"
+              onClick={() => setShowStress((v) => !v)}
+              title={showStress ? 'Схаваць націскі' : 'Паказаць націскі'}
+              className={`flex h-9 items-center justify-center rounded-xl px-2.5 text-xs font-medium transition active:scale-95 ${
+                showStress
+                  ? 'bg-amber-500/15 text-amber-300'
+                  : 'bg-white/[0.05] text-zinc-500 hover:bg-white/[0.09] hover:text-zinc-300'
+              }`}
+            >
+              Нац<span className={showStress ? 'text-amber-200 underline underline-offset-2' : ''}>і</span>ск
+            </button>
+          )}
           <button
             type="button"
             onClick={() => copyText(card.main)}
@@ -137,7 +160,11 @@ export function ResultCard({
       {/* Main Belarusian answer */}
       <div className="space-y-1.5">
         <h2 className="text-2xl sm:text-[26px] font-semibold leading-snug tracking-tight text-zinc-50">
-          <MainText main={card.main} stressHighlight={card.stressHighlight} />
+          <StressedText
+            text={card.main}
+            stressHighlight={card.stressHighlight}
+            enabled={showStress}
+          />
         </h2>
         {card.grammar && (
           <p className="text-xs leading-relaxed text-zinc-400">{card.grammar}</p>
@@ -161,7 +188,11 @@ export function ResultCard({
                 <div className="min-w-0 space-y-0.5">
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="text-[15px] font-medium text-zinc-100">
-                      {alt.text}
+                      <StressedText
+                        text={alt.text}
+                        stressHighlight={alt.stressHighlight}
+                        enabled={showStress}
+                      />
                     </span>
                     <span className="rounded bg-amber-500/12 px-1.5 py-0.5 text-[11px] font-medium text-amber-300/90">
                       {alt.tag}

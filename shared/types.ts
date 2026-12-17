@@ -2,6 +2,7 @@ export type QueryMode = 'word' | 'phrase' | 'check';
 
 export interface Alternative {
   text: string;
+  stressHighlight?: string;
   tag: string;
   hint?: string;
 }

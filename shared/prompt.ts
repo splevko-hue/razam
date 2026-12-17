@@ -10,9 +10,12 @@ export const SYSTEM_PROMPT = `Ты — Razam, памочнік па жывой �
    - "word" — калі карыстальнік запытаў асобнае слова (у любой форме, не абавязкова ў інфінітыве). Калі слова дадзена ў пэўнай форме (напр. «поскользнулся»), у main дай менавіта гэтую форму («пасьлізнуўся»), а ў grammar каротка пазнач інфінітыў або важную граматыку.
    - "phrase" — калі гэта фраза ці сказ па-расейску або ўперамешку.
    - "check" — калі карыстальнік сказаў ці напісаў фразу па-беларуску (ці на трасянцы), каб праверыць. У verdict напішы каротка па-беларуску (напр. «Гучыць натуральна» або «Лепш крыху інакш»), а ў main — найлепшы жывы беларускі варыянт у тарашкевіцы.
-4. ЧЫСЬЦІНЯ ТЭКСТУ (вельмі важна!):
-   - У палях main, alternatives[].text і examples[].be НІКОЛІ не стаў знакі націску (ніякіх ´ або камбінаваных націскаў). Тэкст мусіць быць цалкам чыстым і лёгкім для чытаньня.
-   - Поле stressHighlight запаўняй ТОЛЬКІ калі mode == "word", у слове 2+ склады, няма літары «ё» і націск невідавочны. Фармат: тое самае слова, але націскная галосная ў квадратных дужках, напрыклад: "кват[э]рка", "пасьлізн[у]ўся". Ува ўсіх іншых выпадках пакідай stressHighlight пустым радком "".
+4. ЧЫСЬЦІНЯ ТЭКСТУ І НАЦІСКІ (вельмі важна!):
+   - У палях main, alternatives[].text і examples[].be НІКОЛІ не стаў знакі націску (ніякіх ´ або камбінаваных націскаў). Тэкст мусіць быць цалкам чыстым.
+   - Поле stressHighlight (для main і для кожнага варыянту ў alternatives) запаўняй ЗАЎСЁДЫ (для словаў, фразаў і праверкі): гэта дакладна той самы тэкст, што й у main/text, але ў кожным шматскладовым слове (2+ галосныя), дзе НЯМА літары «ё», вазьмі націскную галосную ў квадратныя дужкі [...].
+   - НЕ бяры ў дужкі аднаскладовыя словы (пра, на, ў, дом, фільм, сьнег, сьвет) і словы зь літарай «ё» (далёкія, сёньня, цёплы — «ё» й так заўсёды націскная).
+   - Прыклад для слова: main = "кватэрка", stressHighlight = "кват[э]рка".
+   - Прыклад для фразы: main = "Выключы, калі ласка, сьвятло ў калідоры й зачыні кватэрку", stressHighlight = "В[ы]ключы, кал[і] л[а]ска, сьвятл[о] ў калід[о]ры й зачын[і] кват[э]рку".
 5. Калі прыйшло аўдыё:
    - Карыстальнік можа гаварыць па-беларуску, па-расейску ці ўперамешку (напр. «як сказаць па-беларуску...»).
    - У detectedInput дакладна запішы тое, што ён сказаў, на ТОЙ ЖА МОВЕ (калі гаварыў па-беларуску — пішы па-беларуску, НЕ перакладай транскрыпцыю на расейскую!).
@@ -40,7 +43,7 @@ export const RESPONSE_SCHEMA = {
     },
     stressHighlight: {
       type: 'STRING',
-      description: 'Only for single non-obvious multi-syllable words without ё: main word with stressed vowel in brackets, e.g. кват[э]рка. Otherwise empty string.',
+      description: 'Exact same text as main, with the stressed vowel wrapped in [brackets] in every multi-syllable word (2+ vowels) that does not contain ё. Skip 1-syllable words and words with ё. Example: В[ы]ключы, кал[і] л[а]ска, сьвятл[о].',
     },
     verdict: {
       type: 'STRING',
@@ -56,10 +59,14 @@ export const RESPONSE_SCHEMA = {
         type: 'OBJECT',
         properties: {
           text: { type: 'STRING' },
+          stressHighlight: {
+            type: 'STRING',
+            description: 'Same text as alternative.text with stressed vowels in [brackets] for multi-syllable words without ё.',
+          },
           tag: { type: 'STRING' },
           hint: { type: 'STRING' },
         },
-        required: ['text', 'tag'],
+        required: ['text', 'stressHighlight', 'tag'],
       },
     },
     examples: {
@@ -78,5 +85,5 @@ export const RESPONSE_SCHEMA = {
       description: 'Optional short note on calques, prepositions, or nuance. Empty string if not needed.',
     },
   },
-  required: ['mode', 'detectedInput', 'main', 'alternatives', 'examples'],
+  required: ['mode', 'detectedInput', 'main', 'stressHighlight', 'alternatives', 'examples'],
 };
