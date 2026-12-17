@@ -61,3 +61,25 @@ export interface HistoryItem {
   card: TranslationCard;
   metrics?: RequestMetrics;
 }
+
+export interface ServerLogEntry {
+  id: number;
+  ts: string;
+  ok: boolean;
+  inputType: 'text' | 'audio' | 'followUp';
+  inputLen: number;
+  mode?: string;
+  requestedModel?: string;
+  model?: string;
+  totalServerMs: number;
+  promptTokens?: number;
+  outputTokens?: number;
+  thoughtsTokens?: number;
+  attempts: AttemptTiming[];
+  error?: string;
+}
+
+export interface ServerStatsResponse {
+  connected: boolean;
+  logs: ServerLogEntry[];
+}

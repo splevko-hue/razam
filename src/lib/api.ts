@@ -1,5 +1,6 @@
 import type {
   RequestMetrics,
+  ServerStatsResponse,
   TranslateRequest,
   TranslationCard,
 } from '../../shared/types';
@@ -8,6 +9,18 @@ import { getSavedPin } from './storage';
 export interface TranslationResponse {
   card: TranslationCard;
   metrics: RequestMetrics;
+}
+
+export async function fetchServerStats(): Promise<ServerStatsResponse> {
+  const pin = getSavedPin();
+  const res = await fetch('/api/stats?limit=200', {
+    method: 'GET',
+    headers: pin ? { 'x-razam-pin': pin } : {},
+  });
+  if (!res.ok) {
+    return { connected: false, logs: [] };
+  }
+  return (await res.json()) as ServerStatsResponse;
 }
 
 export interface AuthStatus {
