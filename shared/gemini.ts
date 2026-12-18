@@ -33,7 +33,7 @@ const SAFE_MODEL_RE = /^(gemini|gemma)-[a-z0-9.-]+$/i;
 
 interface SingleModelSuccess {
   ok: true;
-  text: string;
+  card: TranslationCard;
   durationMs: number;
   status: number;
   promptTokens?: number;
@@ -78,7 +78,7 @@ async function callSingleModel(
         ],
         generationConfig: {
           temperature: 0.35,
-          maxOutputTokens: 700,
+          maxOutputTokens: 2400,
           thinkingConfig: {
             thinkingLevel: 'minimal',
           },
@@ -122,6 +122,7 @@ async function callSingleModel(
 
   const data = (await response.json()) as {
     candidates?: Array<{
+      finishReason?: string;
       content?: {
         parts?: Array<{ text?: string }>;
       };
@@ -134,20 +135,36 @@ async function callSingleModel(
   };
 
   const durationMs = Date.now() - t0;
-  const rawText = data.candidates?.[0]?.content?.parts?.[0]?.text;
+  const candidate = data.candidates?.[0];
+  const rawText = candidate?.content?.parts?.[0]?.text;
   if (!rawText) {
     return {
       ok: false,
       status: 502,
       durationMs,
-      message: 'Model returned an empty response',
+      message: `Model returned an empty response (${candidate?.finishReason || 'unknown'})`,
+      retryable: true,
+    };
+  }
+
+  let parsedCard: TranslationCard;
+  try {
+    parsedCard = JSON.parse(rawText) as TranslationCard;
+  } catch (parseErr) {
+    const reason = candidate?.finishReason || 'JSON_PARSE';
+    const detail = parseErr instanceof Error ? parseErr.message : 'Invalid JSON';
+    return {
+      ok: false,
+      status: 502,
+      durationMs,
+      message: `Абрэзаны або няпоўны адказ мадэлі (${reason}, out:${data.usageMetadata?.candidatesTokenCount ?? '?'}): ${detail}`,
       retryable: true,
     };
   }
 
   return {
     ok: true,
-    text: rawText,
+    card: parsedCard,
     durationMs,
     status: response.status,
     promptTokens: data.usageMetadata?.promptTokenCount,
@@ -249,7 +266,7 @@ export async function translateWithGemini(
     throw new Error(lastError);
   }
 
-  const card = JSON.parse(success.text) as TranslationCard;
+  const card = success.card;
   const totalServerMs = Date.now() - serverStart;
 
   const metrics: RequestMetrics = {
