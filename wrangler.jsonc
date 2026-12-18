@@ -7,5 +7,12 @@
     "directory": "./dist",
     "not_found_handling": "single-page-application",
     "binding": "ASSETS"
-  }
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "razam-db",
+      "database_id": "03fc7fb9-ed86-41f9-8c34-82ab24f8fa26"
+    }
+  ]
 }
